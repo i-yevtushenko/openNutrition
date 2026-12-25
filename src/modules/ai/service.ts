@@ -48,8 +48,24 @@ let pingCache: { at: number; ok: boolean; key: string } | null = null
 export async function aiStatus(db: Db, user: User) {
   const p = providerFor((await loadAiConfig(db)).cfg, user.id)
   if (!p) return { enabled: false, available: false, provider: 'none', model: null, thirdParty: false, consentRequired: false, canConfigure: user.role === 'admin' }
+  const c = config()
+  // AI_PING=false: we don't probe, and analysis is never ping-gated anyway, so say available
+  // and let the provider decide at analysis time. Endpoints without /models (e.g. Cloudflare
+  // Workers AI, which answers 405) would otherwise show a false "not reachable" banner.
+  if (!c.AI_PING) {
+    return {
+      enabled: true,
+      available: true,
+      provider: p.id,
+      model: p.model,
+      thirdParty: p.thirdParty,
+      consentRequired: p.thirdParty && !user.settings.aiPhotoConsent,
+      canConfigure: user.role === 'admin',
+      photoRetentionDays: user.settings.photoRetentionDays,
+    }
+  }
   const key = p.id + p.model
-  if (!pingCache || pingCache.key !== key || Date.now() - pingCache.at > 30_000) pingCache = { at: Date.now(), ok: await p.ping(AbortSignal.timeout(2500)), key }
+  if (!pingCache || pingCache.key !== key || Date.now() - pingCache.at > c.AI_PING_INTERVAL_MS) pingCache = { at: Date.now(), ok: await p.ping(AbortSignal.timeout(2500)), key }
   return {
     enabled: true,
     available: pingCache.ok,
@@ -127,7 +143,7 @@ export async function matchCandidate(db: Db, userId: string, c: Pick<AiCandidate
   // and its best hit counts without the English head-word check.
   const own = new Map<string, Food>()
   const label = c.label?.trim()
-  for (const q of [...new Set([label, ...guess].filter((x): x is string => !!x))].slice(0, 4)) {
+  for (const q of [...new Set([label, ...guess].filter((x): x is string = !!x))].slice(0, 4)) {
     const r = await searchFoods(db, userId, { q, page: 1, pageSize: 6, sort: 'relevance', complete: false, mine: true, source: undefined, hasBarcode: undefined })
     const hits = q === label && label !== c.name ? r.items.slice(0, 1) : r.items.filter(related)
     for (const f of hits) own.set(f.id, f)
