@@ -143,7 +143,7 @@ export async function matchCandidate(db: Db, userId: string, c: Pick<AiCandidate
   // and its best hit counts without the English head-word check.
   const own = new Map<string, Food>()
   const label = c.label?.trim()
-  for (const q of [...new Set([label, ...guess].filter((x): x is string = !!x))].slice(0, 4)) {
+  for (const q of [...new Set([label, ...guess].filter((x): x is string => !!x))].slice(0, 4)) {
     const r = await searchFoods(db, userId, { q, page: 1, pageSize: 6, sort: 'relevance', complete: false, mine: true, source: undefined, hasBarcode: undefined })
     const hits = q === label && label !== c.name ? r.items.slice(0, 1) : r.items.filter(related)
     for (const f of hits) own.set(f.id, f)
