@@ -323,3 +323,4 @@ export async function discardAnalysis(db: Db, userId: string, id: string) {
   if (a.imagePath) await rm(a.imagePath, { force: true })
   await db.update(aiAnalyses).set({ status: a.status === 'confirmed' ? 'confirmed' : 'discarded', imagePath: null, imageExpiresAt: null }).where(eq(aiAnalyses.id, a.id))
 }
+
