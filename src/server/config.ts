@@ -61,6 +61,11 @@ const schema = z.object({
   OPENAI_COMPAT_BASE_URL: z.string().optional(),
   OPENAI_COMPAT_API_KEY: z.string().optional(),
   OPENAI_COMPAT_MODEL: z.string().optional(),
+  /** false = never probe the provider for /models; analysis works regardless.
+   * Useful for endpoints without /models (e.g. Cloudflare Workers AI). */
+  AI_PING: bool(true),
+  /** how long a probe result stays valid before the next one (ms) */
+  AI_PING_INTERVAL_MS: z.coerce.number().int().min(5000).default(30000),
   AI_TIMEOUT_MS: z.coerce.number().int().min(1000).default(120000),
   /** how long the upload waits for the answer before the page switches to polling */
   AI_INLINE_WAIT_MS: z.coerce.number().int().min(0).default(20000),
